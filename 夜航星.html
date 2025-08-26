@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>音乐播放器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: url('https://img.zcool.cn/community/01e5fa5d83c216a801211f613c399b.jpg@2o.jpg') no-repeat center center fixed;
+            background-size: cover;
+            font-family: 'Microsoft YaHei', sans-serif;
+            color: #fff;
+            display: flex;
+            min-height: 100vh;
+            padding: 15px;
+            background-color: rgba(10, 15, 30, 0.85);
+            background-blend-mode: overlay;
+            overflow-x: hidden;
+        }
+
+        .container {
+            display: flex;
+            width: 95%;
+            max-width: 1200px;
+            margin: 0 auto;
+            gap: 20px;
+        }
+
+        .player-section {
+            flex: 7;
+            background: rgba(10, 15, 30, 0.8);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 0 20px rgba(0, 200, 255, 0.3);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(100, 180, 255, 0.2);
+        }
+
+        .playlist-section {
+            flex: 3;
+            background: rgba(10, 15, 30, 0.8);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 0 20px rgba(0, 200, 255, 0.3);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(100, 180, 255, 0.2);
+            max-height: 700px;
+            overflow-y: auto;
+        }
+
+        header {
+            text-align: left;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(100, 180, 255, 0.3);
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 6px;
+            text-shadow: 0 0 12px rgba(0, 200, 255, 0.9);
+            color: #a3eaff;
+            letter-spacing: 1px;
+        }
+
+        .subtitle {
+            color: #89c4f4;
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+        }
+
+        .audio-player {
+            width: 100%;
+            margin: 20px 0;
+            border-radius: 8px;
+            background: rgba(20, 30, 50, 0.6);
+            padding: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        audio {
+            width: 100%;
+            outline: none;
+            border-radius: 6px;
+        }
+
+        .lyrics-container {
+            height: 380px;
+            overflow: hidden;
+            position: relative;
+            margin: 20px 0;
+            border-radius: 8px;
+            background: rgba(15, 25, 45, 0.6);
+            padding: 20px;
+            box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.4);
+        }
+
+        .lyrics {
+            transition: transform 0.3s ease;
+            text-align: left;
+            line-height: 1.7;
+            padding: 8px 15px;
+        }
+
+        .lyric-line {
+            padding: 7px 12px;
+            transition: all 0.3s ease;
+            font-size: 17px;
+            color: rgba(200, 220, 255, 0.7);
+            border-left: 2px solid transparent;
+            margin-bottom: 4px;
+            cursor: pointer;
+        }
+
+        .lyric-line.active {
+            color: #5ae674;
+            font-size: 20px;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(90, 230, 116, 0.7);
+            border-left: 2px solid #5ae674;
+            background: rgba(90, 230, 116, 0.1);
+            transform: translateX(3px);
+            padding-left: 15px;
+        }
+
+        .lyric-line.english {
+            color: rgba(180, 220, 255, 0.8);
+            font-style: italic;
+            font-size: 15px;
+            margin-bottom: 8px;
+        }
+
+        .info {
+            text-align: center;
+            margin-top: 20px;
+            color: #89c4f4;
+            font-size: 0.9rem;
+            padding-top: 12px;
+            border-top: 1px solid rgba(100, 180, 255, 0.3);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .btn {
+            padding: 6px 16px;
+            background: rgba(20, 40, 70, 0.7);
+            color: #a3eaff;
+            border: 1px solid rgba(100, 180, 255, 0.4);
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .btn:hover {
+            background: rgba(30, 60, 100, 0.8);
+            box-shadow: 0 0 8px rgba(100, 180, 255, 0.4);
+        }
+
+        .playlist-title {
+            text-align: center;
+            margin-bottom: 15px;
+            color: #a3eaff;
+            font-size: 1.3rem;
+            text-shadow: 0 0 8px rgba(0, 200, 255, 0.7);
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(100, 180, 255, 0.3);
+        }
+
+        .song-list {
+            list-style: none;
+        }
+
+        .song-item {
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            background: rgba(20, 30, 50, 0.5);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+
+        .song-item:hover {
+            background: rgba(30, 50, 80, 0.6);
+            transform: translateX(5px);
+        }
+
+        .song-item.active {
+            background: rgba(40, 70, 110, 0.7);
+            border-left: 3px solid #5ae674;
+            box-shadow: 0 0 10px rgba(90, 230, 116, 0.4);
+        }
+
+        .song-title {
+            font-weight: bold;
+            margin-bottom: 4px;
+            color: #a3eaff;
+        }
+
+        .song-artist {
+            font-size: 0.9rem;
+            color: #89c4f4;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .playlist-section {
+                max-height: 300px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .player-section, .playlist-section {
+                padding: 15px;
+            }
+
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .lyrics-container {
+                height: 320px;
+                padding: 15px;
+            }
+
+            .lyric-line {
+                font-size: 15px;
+                padding: 5px 8px;
+            }
+
+            .lyric-line.active {
+                font-size: 17px;
+                padding-left: 12px;
+            }
+
+            .lyric-line.english {
+                font-size: 13px;
+            }
+
+            .controls {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="player-section">
+            <header>
+                <h1>夜航星</h1>
+                <div class="subtitle"></div>
+            </header>
+
+            <div class="audio-player">
+                <audio id="audio" controls>
+                    <source src="夜航星.mp3" type="audio/mpeg">
+                    <source src="All For Love.mp3" type="audio/mpeg">
+                    <source src="Call of Silence.mp3" type="audio/mpeg">
+                    <source src="Darkside.mp3" type="audio/mpeg">
+                    <source src="Phoenix.mp3" type="audio/mpeg">
+                    <source src="多远都要在一起.mp3" type="audio/mpeg">
+                    <source src="轻.mp3" type="audio/mpeg">
+                    <source src="黑暗森林.mp3" type="audio/mpeg">
+                    您的浏览器不支持音频播放
+                </audio>
+            </div>
+
+            <div class="lyrics-container">
+                <div id="lyrics" class="lyrics">
+                    <div class="lyric-line">歌词加载中...</div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn" id="fontSmall">字体减小</button>
+                <button class="btn" id="fontReset">重置字体</button>
+                <button class="btn" id="fontLarge">字体增大</button>
+            </div>
+
+            <div class="info">
+                <p>歌词同步 | 背景：《三体》章北海 | 带歌单版本</p>
+            </div>
+        </div>
+
+        <div class="playlist-section">
+            <div class="playlist-title">我的歌单</div>
+            <ul class="song-list" id="playlist">
+                <li class="song-item active" data-song="夜航星">
+                    <div class="song-title">夜航星</div>
+                    <div class="song-artist">《我的三体章北海传》主题曲</div>
+                </li>
+                <li class="song-item" data-song="黑暗森林">
+                    <div class="song-title">黑暗森林</div>
+                    <div class="song-artist">《我的三体罗辑传》主题曲</div>
+                </li>
+                <li class="song-item" data-song="轻">
+                    <div class="song-title">轻</div>
+                    <div class="song-artist">《我的三体第四季》主题曲</div>
+                </li>
+                <li class="song-item" data-song="Call of Silence">
+                    <div class="song-title">Call of Silence</div>
+                    <div class="song-artist">Gemie/进击的巨人</div>
+                </li>
+                <li class="song-item" data-song="Phoenix">
+                    <div class="song-title">Phoenix</div>
+                    <div class="song-artist">英雄联盟</div>
+                </li>
+                <li class="song-item" data-song="All for Love">
+                    <div class="song-title">All for Love</div>
+                    <div class="song-artist">Bryan Adams/Rod Stewart/Sting</div>
+                </li>
+                <li class="song-item" data-song="Darkside">
+                    <div class="song-title">Darkside</div>
+                    <div class="song-artist">Alan Walker/Au/Ra/Tomine Harket</div>
+                </li>
+                <li class="song-item" data-song="多远都要在一起">
+                    <div class="song-title">多远都要在一起</div>
+                    <div class="song-artist">G.E.M.邓紫棋</div>
+                </li>
+
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const audio = document.getElementById('audio');
+            const lyricsContainer = document.getElementById('lyrics');
+            const fontSmallBtn = document.getElementById('fontSmall');
+            const fontResetBtn = document.getElementById('fontReset');
+            const fontLargeBtn = document.getElementById('fontLarge');
+            const playlist = document.getElementById('playlist');
+            const songItems = document.querySelectorAll('.song-item');
+
+            let fontSize = 17;
+            let isUserSeeking = false;
+            let currentSong = '夜航星';
+            let currentLine = -1;
+
+            // 歌词数据库
+            const lyricsDB = {
+                '夜航星': `[00:00.000]夜航星（Night Voyager） - 蔡明希-不才/三体宇宙
+[00:00.852]词：黑金雨
+[00:00.984]曲：moonik蛛蛛
+[00:01.115]制作人/编曲：Yu H.
+[00:01.347]主唱录音棚：Studio 21A
+[00:01.610]录音师：Yu H.
+[00:01.775]伴唱：夏铜子
+[00:01.940]鼓：Tom DuPree III
+[00:02.071]吉他：Yu H.
+[00:02.204]贝斯：Chris Kollias/张小她
+[00:02.435]打击乐：Larry Salzman/Yu H.
+[00:02.665]弦乐编写：胡静成/Yu H.
+[00:02.963]弦乐：国际首席爱乐乐团
+[00:03.293]弦乐录音：刘璆@九紫天诚
+[00:03.624]混音/母带工程师：Yu H.
+[00:03.919]母带室：Studio 21A Room C
+[00:04.184]监制：冠亚
+[00:04.315]企划：moonik蛛蛛
+[00:27.838]执念的鱼
+[00:30.220]提着灯闯过远洋的甄选
+[00:35.743]继续下潜
+[00:38.947]无需誓言
+[00:41.689]我的心像自沉的旧母舰
+[00:46.952]没入深渊
+[00:49.969]永别啊
+[00:51.745]我曾凝望
+[00:53.947]曾是航向的日出
+[00:58.043]末路残烛
+[01:01.117]容我吹熄
+[01:03.904]藏起火种
+[01:05.668]向宇宙远渡
+[01:12.367]点燃星
+[01:14.030]亲手点燃目光尽头的准星
+[01:20.283]让夜降临
+[01:23.440]让陨石重启如萤火虫闪烁的飞行
+[01:31.542]破灭魂灵
+[01:34.562]点燃星
+[01:36.325]亲手点燃黑暗森林的火星
+[01:42.688]蒙昧初醒
+[01:45.729]而我却轻声告别这新生的黎明
+[02:19.489]执念的鱼
+[02:22.030]孤独着闯过自然的甄选
+[02:27.341]文明岸边
+[02:30.510]无需誓言
+[02:33.228]我的心像重启的旧母舰
+[02:38.460]去星云巅
+[02:41.544]永别啊
+[02:43.264]我曾凝望
+[02:45.614]曾是航向的日出
+[02:49.642]末路残烛
+[02:52.748]容我吹熄
+[02:55.497]藏起火种
+[02:57.325]向宇宙远渡
+[03:06.710]我是星
+[03:08.428]利剑开刃寒光锋芒的银星
+[03:15.000]绝不消隐
+[03:18.121]不回顾永难再折返的故园的光阴
+[03:26.025]决意前进
+[03:29.093]我是星
+[03:30.787]我愿投身前途未卜的群星
+[03:37.105]为梦长明
+[03:40.016]让希望做我无声永存的墓志铭
+[03:51.537]我是星
+[03:53.141]利剑开刃寒光锋芒的银星
+[03:59.348]绝不消隐
+[04:02.485]不回顾永难再折返的故园的光阴
+[04:10.512]决意前进
+[04:13.601]点燃星
+[04:15.355]亲手点燃黑暗森林的火星
+[04:21.678]蒙昧初醒
+[04:24.795]而我却轻声告别这新生的黎明`,
+
+                'Call of Silence': `[00:00.475]Call of Silence (Clear Sky Remix) - Clear Sky
+[00:02.002]Lyrics by：cAnON.
+[00:02.665]Composed by：澤野弘之
+[00:30.342]Don't you think 'bout me enough?
+[00:36.957]I've been burning my heart out
+[00:43.835]Got to face need to tell you
+[00:50.659]I won't run 'cause I'm reticent
+[01:01.066]You will know you're reborn tonight
+[01:07.794]Must be ragged but I stay by your side
+[01:14.609]Even if my body's bleached to the bones
+[01:21.460]I don't want to go through that ever again
+[01:30.225]You will know you're reborn tonight
+[01:36.822]Must be ragged but I stay by your side
+[01:43.703]Even if my body's bleached to the bones
+[01:50.550]I don't want to go through that ever again
+[02:38.802]Don't you think 'bout me enough?
+[02:45.499]I've been burning my heart out
+[02:52.353]Got to face need to tell you
+[02:59.226]I won't run 'cause I'm reticent
+[03:09.577]You will know you're reborn tonight
+[03:16.359]Must be ragged but I stay by your side
+[03:23.246]Even if my body's bleached to the bones
+[03:30.030]I don't want to go through that ever again
+[03:38.684]You will know you're reborn tonight
+[03:45.469]Must be ragged but I stay by your side
+[03:52.294]Even if my body's bleached to the bones
+[03:59.167]I don't want to go through that ever again
+
+[00:00.475]以下歌词翻译由文曲大模型提供
+[00:02.002]//
+[00:02.665]//
+[00:30.342]难道你想我还不够多吗
+[00:36.957]我的心早已为你燃尽
+[00:43.835]必须坦白告诉你
+[00:50.659]我不会逃避 因我仍犹豫不决
+[01:01.066]今夜你将如获新生
+[01:07.794]纵使疲惫不堪 我仍守候在旁
+[01:14.609]哪怕身躯枯槁如白骨
+[01:21.460]也不愿再经历那般痛楚
+[01:30.225]今夜你将如获新生
+[01:36.822]纵使疲惫不堪 我仍守候在旁
+[01:43.703]哪怕身躯枯槁如白骨
+[01:50.550]也不愿再经历那般痛楚
+[02:38.802]难道你想我还不够多吗
+[02:45.499]我的心早已为你燃尽
+[02:52.353]必须坦白告诉你
+[02:59.226]我不会逃避 因我仍犹豫不决
+[03:09.577]今夜你将如获新生
+[03:16.359]纵使疲惫不堪 我仍守候在旁
+[03:23.246]哪怕身躯枯槁如白骨
+[03:30.030]也不愿再经历那般痛楚
+[03:38.684]今夜你将如获新生
+[03:45.469]纵使疲惫不堪 我仍守候在旁
+[03:52.294]哪怕身躯枯槁如白骨
+[03:59.167]也不愿再经历那般痛楚
+
+`,
+
+                'Phoenix': `[00:00.797]客串艺人：Cailin Russo/Chrissy Costanza
+[00:01.694]曲：Mako组合 Alex Seaver/拳头游戏音乐团队
+[00:03.288]制作：拳头游戏音乐团队/Mako组合 Alex Seaver
+[00:04.982]编外制作：Scott "Noisecastle III" Bruzenak
+[00:05.878]主歌混音：Eric J
+[00:06.576]副歌和桥段混音：Tony Maserati
+[00:07.572]编外副歌和桥段混音：Mako组合 Alex Seaver
+[00:09.166]母带后期：Bernie Grundman工作室Scott Sedillo
+[00:10.362]演唱：Cailin Russo/Chrissy Costanza
+[00:11.059]大提琴独奏：郭婷娜
+[00:11.896]What are you willing to lose
+[00:13.736]You cover your wounds but underneath them
+[00:17.742]A million voices in your head that whisper "Stop now"
+[00:23.384]Another twist of the knife turn of the screws
+[00:26.600]It's all in your mind and it's fighting you
+[00:30.331]Arm yourself a storm is coming
+[00:33.635]Well kid
+[00:34.949]What you gonna do now
+[00:40.847]It's your reflection looking back to pull you down
+[00:46.442]So are you gonna die today or make it out alive
+[00:51.966]You gotta conquer the monster in your head and then you'll fly
+[00:56.821]Fly Phoenix fly
+[01:00.317]It's time for a new empire
+[01:02.813]Go bury your demons then tear down the ceiling
+[01:08.474]Phoenix fly
+[01:14.860]And now you're playing with matches come out of the ashes
+[01:18.242]Underneath you a million voices in the crowd they're screaming "Stop now"
+[01:26.283]Well let 'em swallow their pride you're turning the tide to true believers
+[01:32.016]Got them in the palm of your hand you're playing God now
+[01:37.867]What you gonna do now
+[01:43.657]It's your reflection looking back to pull you down
+[01:49.328]So are you gonna die today or make it out alive
+[01:54.776]You gotta conquer the monster in your head and then you'll fly
+[01:59.740]Fly Phoenix fly
+[02:03.106]It's time for a new empire
+[02:05.689]Go bury your demons then tear down the ceiling
+[02:11.320]Phoenix fly
+[02:16.650]What you gonna do now
+[02:20.849]What you gonna do now
+[02:46.580]So are you gonna die today or make it out alive
+[02:52.069]You gotta conquer the monster in your head and then you'll fly
+[02:56.833]Fly Phoenix fly
+[03:00.228]It's time for a new empire
+[03:02.908]Go bury your demons then tear down the ceiling
+[03:08.523]Phoenix fly
+[03:10.853]
+
+
+[00:11.896]你愿意付出什么？
+[00:13.736]累累伤痕 虽然被你遮掩
+[00:17.742]但耳边有千万声的呢喃 “快停下 别再向前”
+[00:23.384]如刀锋乱舞 渴望的极限
+[00:26.600]纷杂的心念 等待你的决断
+[00:30.331]握紧武器 风暴即将来临
+[00:33.635]就在今天
+[00:34.949]你要何去何从
+[00:40.847]向前是涅槃向后是平庸
+[00:46.442]今天你会一败不起 还是赢得一片天地
+[00:51.966]征服你的杂念 飞向辉煌无限
+[00:56.821]不死的火鸟 张开双翼
+[01:00.317]开创新的王朝
+[01:02.813]埋葬你的心魔 挣脱束缚的枷锁
+[01:08.474]不死的火鸟 对世界的宣告
+[01:14.860]火柴在你手中划过 沉寂的灰烬复燃
+[01:18.242]灰烬之中 千万个声音在呼喊 “快停下 别再向前”
+[01:26.283]让他们抛弃自己的骄傲 让世界见证你力挽狂澜
+[01:32.016]命运在你股掌之间 仿佛天神下凡
+[01:37.867]你要何去何从
+[01:43.657]向前是涅槃向后是平庸
+[01:49.328]今天你会一败不起 还是赢得一片天地
+[01:54.776]征服你的杂念 飞向辉煌无限
+[01:59.740]不死的火鸟 张开双翼
+[02:03.106]开创新的王朝
+[02:05.689]埋葬你的心魔 挣脱束缚的枷锁
+[02:11.320]不死的火鸟 对世界的宣告
+[02:16.650]你要何去何从
+[02:20.849]你要何去何从
+[02:46.580]今天你会一败不起 还是赢得一片天地
+[02:52.069]征服你的杂念 飞向辉煌无限
+[02:56.833]不死的火鸟 张开双翼
+[03:00.228]开创新的王朝
+[03:02.908]埋葬你的心魔 挣脱束缚的枷锁
+[03:08.523]不死的火鸟 对世界的宣告
+`,
+                'All for Love': `[00:01.670]Lyrics by：Robbin Söderlund/Richard Smitt/Magnus Clausen/Marcus Svedin/Martin Tungevaag
+[00:03.359]'Cause if tomorrow brings something good
+[00:06.658]Tonight I do it all for love I do it all for love
+[00:11.143]If you want it I know I could
+[00:14.225]Tonight I do it all for love I do it all for love
+[00:19.884]Try to leave try to fight
+[00:21.802]All the things inside my mind
+[00:24.026]But we will stay together
+[00:27.239]I try to push try to part
+[00:29.367]Try to break us from the start
+[00:31.562]But I'll be yours forever
+[00:34.492]Oh I will follow you
+[00:38.420]Through the dark through it all
+[00:42.022]And nothing I can do
+[00:45.275]Honey I'm set on you
+[00:49.366]'Cause if tomorrow brings something good
+[00:52.736]Tonight I do it all for love I do it all for love
+[00:57.260]If you want it I know I could
+[01:00.414]Tonight I do it all for love I do it all for love
+[01:21.199]I'll get it out find a way
+[01:23.169]Make you feel like you can stay
+[01:25.275]I shoulda known better
+[01:28.815]Need your touch now and then
+[01:30.754]When it all comes back again
+[01:32.931]I know I'll know better
+[01:35.966]Oh I will follow you
+[01:39.873]Through the dark through it all
+[01:43.440]Oh there's nothing I can do
+[01:46.715]Honey I'm set on you
+[01:50.821]'Cause if tomorrow brings something good
+[01:54.161]Tonight I do it all for love I do it all for love
+[01:58.683]If you want it I know I could
+[02:01.805]Tonight I do it all for love I do it all for love
+[02:06.250]All for love oh
+[02:09.583]Tonight I do it all for love I do it all for love
+[02:14.053]All for love oh
+[02:17.180]Tonight I do it all for love I do it all for love
+[02:21.818]
+
+
+[00:03.359]只为了明天能更加美好
+[00:06.658]今晚我做的一切 都是因为爱
+[00:11.143]只要你想要 只要我能做到 我都会满足你
+[00:14.225]今晚我做的一切 都是因为爱
+[00:19.884]试着放下 试着对抗
+[00:21.802]此时我的所思所想
+[00:24.026]但是我们会在一起
+[00:27.239]我曾试着推开你 试着将你拒之门外
+[00:29.367]试着在最开始的时候就远离你
+[00:31.562]但我的心却对你无法抗拒
+[00:34.492]现在 我愿意永远伴你左右
+[00:38.420]与你一起经历所有的风风雨雨
+[00:42.022]对你 我无法抗拒
+[00:45.275]亲爱的 我已为你痴狂
+[00:49.366]因为如果明天能更加美好
+[00:52.736]今晚我做的一切 都是因为爱
+[00:57.260]只要你想要 只要我能做到 我都会满足你
+[01:00.414]今晚我做的一切 都是因为爱
+[01:21.199]我会全心全意 我会找到属于我们的道路
+[01:23.169]我会让你心甘情愿留在我身边
+[01:25.275]我早该知道
+[01:28.815]我需要你的爱抚
+[01:30.754]当一切又回到原点
+[01:32.931]我才看清了自己的心意
+[01:35.966]现在 我愿意永远伴你左右
+[01:39.873]与你一起经历所有的风风雨雨
+[01:43.440]对你 我无法抗拒
+[01:46.715]亲爱的 我已为你痴狂
+[01:50.821]因为如果明天能更加美好
+[01:54.161]今晚我做的一切 都是因为爱
+[01:58.683]只要你想要 只要我能做到 我都会满足你
+[02:01.805]今晚我做的一切 都是因为爱
+[02:06.250]都是因为爱
+[02:09.583]今晚我做的一切 都是因为爱
+[02:14.053]都是因为爱
+[02:17.180]今晚我做的一切 都是因为爱
+
+`,
+
+                'Darkside': `[00:00.010]Darkside - Alan Walker/Au/Ra/Tomine Harket
+[00:00.020]Lyrics by：Jesper Borgen/Tommy LaVerdi/Atle Pettersen/William Wiik Larsen/Andrew Frampton/James Njie
+[00:00.030]Composed by：Alan Walker/Lars Kristian Rosness/Marcus Arnbekk/Fredrik Borch Olsen/Gunnar Greve/Jesper Borgen/Tommy LaVerdi/Atle Pettersen/William Wiik Larsen/Anders Froen/Jamie Stenzel/Andrew Frampton/James Njie
+[00:00.040]Produced by：Alan Walker/Fredrik Borch Olsen/Mood Melodies/Mere Music
+[00:00.050]Published by：MER Publishing/Sony/ATV Music Publishing/Stellar Songs Ltd./Warner/Chappell Music Publishing/Create Music Publishing/IDAP Music/BMG Chrysalis/Copyright Control
+[00:00.060]Piano：Andre Viervoll
+[00:00.070]Programmer：Alan Walker/Fredrik Borch Olsen/Anders Froen/James Njie
+[00:00.080]Vocals by：Au/Ra/Tomine Harket
+[00:00.090]Background Vocals by：Tommy LaVerdi
+[00:00.100]Executive Producer：Gunnar Greve/Jesper Borgen
+[00:00.110]Mixing Engineer：Sören Von Malmborg At Basecamp Studios in Stockholm, Sweden
+[00:00.120]Mastering Engineer：Sören Von Malmborg At Cosmos Mastering in Stockholm, Sweden
+[00:00.130]Vocals Produced by：Jesper Borgen
+[00:00.140]Recorded at：MER Studio in Oslo, Norway
+[00:00.150]Repertoire Owner：MER Recordings (Swedish Deal)
+[00:14.500]We're not in love
+[00:17.162]We share no stories
+[00:20.041]Just something in your eyes
+[00:25.706]Don't be afraid
+[00:28.466]The shadows know me
+[00:31.296]Let's leave the world behind
+[00:36.569]Take me through the night
+[00:38.983]Fall into the dark side
+[00:42.867]We don't need the light
+[00:44.589]We'll live on the dark side
+[00:48.183]I see it
+[00:49.551]Let's feel it
+[00:51.056]While we're still young and fearless
+[00:53.472]Let go of the light
+[00:55.914]Fall into the dark side
+[01:01.756]Fall into the dark side
+[01:07.434]Give into the dark side
+[01:16.249]Let go of the light
+[01:18.588]Fall into the dark side
+[01:22.145]Beneath the sky
+[01:24.880]As black as diamonds
+[01:27.731]We're running out of time
+[01:33.337]Don't wait for truth
+[01:36.128]To come and blind us
+[01:38.974]Let's just believe their lies
+[01:44.839]Believe it I see it
+[01:47.461]I know that you can feel it
+[01:50.279]No secrets worth keeping
+[01:53.071]So fool me like I'm dreaming
+[01:55.573]Take me through the night
+[01:58.043]Fall into the dark side
+[02:01.949]We don't need the light
+[02:03.665]We'll live on the dark side
+[02:07.271]I see it
+[02:08.596]Let's feel it
+[02:10.004]While we're still young and fearless
+[02:12.454]Let go of the light
+[02:15.047]Fall into the dark side
+[02:20.745]Fall into the dark side
+[02:26.511]Give into the dark side
+[02:35.308]Let go of the light
+[02:37.601]Fall into the dark side
+[03:03.396]Take me through the night
+[03:05.820]Fall into the dark side
+[03:09.642]We don't need the light
+[03:11.442]We'll live on the dark side
+[03:14.906]I see it
+[03:16.346]Let's feel it
+[03:17.914]While we're still young and fearless
+[03:20.269]Let go of the light
+[03:22.749]Fall into the dark side
+[03:26.427]
+
+
+[00:14.500]我们未曾相爱
+[00:17.162]不曾有过什么难忘过往
+[00:20.041]你的眸中闪耀着一丝惊恐
+[00:25.706]别畏惧害怕
+[00:28.466]那无边的黑暗深知我的心
+[00:31.296]就让我们一起离开这凡尘俗世
+[00:36.569]伴我度过这漫漫黑夜
+[00:38.983]毅然决然投身于那无边黑暗
+[00:42.867]无需希望的光芒
+[00:44.589]我们就寄居这无边黑暗之中
+[00:48.183]目之所及
+[00:49.551]心之所向
+[00:51.056]就趁这年少无畏之时吧
+[00:53.472]任随那光熹微暗淡
+[00:55.914]毅然决然投身于那无边黑暗
+[01:01.756]毅然决然投身于那无边黑暗
+[01:07.434]臣服于那无边黑暗吧
+[01:16.249]任随那光熹微暗淡
+[01:18.588]毅然决然投身于那无边黑暗
+[01:22.145]这浩瀚苍穹
+[01:24.880]如钻石般黑亮
+[01:27.731]时间所剩无几
+[01:33.337]别再等待真相到来的那一天
+[01:36.128]将你我心蒙蔽起来
+[01:38.974]这一次就相信谎言吧
+[01:44.839]相信吧 我看清
+[01:47.461]我知道你心有同感
+[01:50.279]别再死守着秘密不放
+[01:53.071]尽情愚弄我吧 像是我梦中的一般
+[01:55.573]伴我度过这漫漫黑夜
+[01:58.043]毅然决然投身于那无边黑暗
+[02:01.949]无需希望的光芒
+[02:03.665]我们就寄居这无边黑暗之中
+[02:07.271]目之所及
+[02:08.596]心之所向
+[02:10.004]就趁这年少无畏之时吧
+[02:12.454]任随那光熹微暗淡
+[02:15.047]毅然决然投身于那无边黑暗
+[02:20.745]毅然决然投身于那无边黑暗
+[02:26.511]臣服于那无边黑暗吧
+[02:35.308]任随那光熹微暗淡
+[02:37.601]毅然决然投身于那无边黑暗
+[03:03.396]伴我度过这漫漫黑夜
+[03:05.820]毅然决然投身于那无边黑暗
+[03:09.642]无需希望的光芒
+[03:11.442]我们就寄居这无边黑暗之中
+[03:14.906]目之所及
+[03:16.346]心之所向
+[03:17.914]就趁这年少无畏之时吧
+[03:20.269]任随那光熹微暗淡
+[03:22.749]毅然决然投身于那无边黑暗
+
+`,
+                '多远都要在一起': `[00:00.000]多远都要在一起 - G.E.M. 邓紫棋
+[00:01.622]词：G.E.M. 邓紫棋
+[00:02.460]曲：G.E.M. 邓紫棋
+[00:03.245]编曲：Lupo Groinig
+[00:03.864]OP：蜂鸟音乐
+[00:04.682]SP：百纳娱乐
+[00:14.407]想听你听过的音乐
+[00:16.767]想看你看过的小说
+[00:20.373]我想收集每一刻
+[00:22.647]我想看到你眼里的世界
+[00:28.633]想到你到过的地方
+[00:30.724]和你曾渡过的时光
+[00:34.438]不想错过每一刻
+[00:36.822]多希望我一直在你身旁
+[00:42.821]未来何从何去
+[00:45.440]你快乐我也就没关系
+[00:48.645]对你我最熟悉
+[00:50.960]你爱自由我却更爱你
+[00:55.633]我能习惯远距离
+[00:59.157]爱总是身不由己
+[01:02.668]宁愿换个方式至少还能遥远爱着你
+[01:09.710]爱能克服远距离
+[01:13.080]多远都要在一起
+[01:16.788]你已经不再存在我世界里
+[01:22.006]请不要离开我的回忆
+[01:39.279]想你说爱我的语气
+[01:41.452]想你望着我的眼睛
+[01:45.061]不想忘记每一刻
+[01:47.371]用思念让我们一直前进
+[01:53.333]想像你失落的唇印
+[01:55.524]想像你失约的旅行
+[01:59.126]想像你离开的一刻
+[02:01.597]如果我有留下你的勇气
+[02:06.227]我能习惯远距离
+[02:09.582]爱总是身不由己
+[02:13.252]宁愿换个方式至少还能遥远爱着你
+[02:20.204]爱能克服远距离
+[02:23.685]多远都要在一起
+[02:27.210]我已经不再存在你的心里
+[02:32.530]就让我独自守着回忆
+[02:36.198]如果阳光永远都炽热
+[02:39.690]如果彩虹不会掉颜色
+[02:43.005]你能不能不离开呢
+[02:50.255]我能习惯远距离
+[02:53.712]爱总是身不由己
+[02:57.333]宁愿换个方式至少还能遥远爱着你
+[03:04.244]爱能克服远距离
+[03:07.713]多远都要在一起
+[03:11.242]你已经不再存在我世界里
+[03:16.645]请不要离开我的回忆
+[03:25.823]请不要离开不要离开我的回忆
+`,
+                '轻': `[00:00.000]轻 (《我的三体》第四季片尾曲) - 刘雪茗/三体宇宙
+[00:03.747]词：黑金雨
+[00:04.599]曲：moonik蛛蛛
+[00:05.450]演唱：刘雪茗
+[00:06.472]编曲：YAYOI Audio
+[00:07.324]吉他/Bass：韦骏勇
+[00:08.516]录音：王振宇
+[00:09.538]录音棚：佳荧文化
+[00:10.901]混音：赵靖
+[00:11.753]监制：孙冠亚
+[00:12.774]项目统筹：刘淳
+[00:13.967]项目经理：董明悦
+[00:15.329]封面设计：三体宇宙
+[00:16.862]出品：三体宇宙/上海呀哟咿文化传播有限公司
+[00:20.439]发行：上海礼林文化科技有限公司
+[00:22.994]版权提供：三体宇宙
+[00:24.528]最轻一个灵魂 送出玫瑰星光
+[00:30.302]最轻一句提问 答案是生命的存亡
+[00:37.624]最轻一颗麦种 由云帆托起
+[00:43.631]流浪至黑暗的心脏
+[00:48.809]轻轻的一支航船
+[00:50.769]归来却被囚困旧港湾
+[00:54.820]轻轻的一些落叶
+[00:56.847]飘零在梦萦故乡彼岸
+[00:59.619]轻轻的虫 森林鸣唱
+[01:02.327]轻轻的鱼 渡向汪洋
+[01:07.281]我们是 轻轻轻轻摇曳的篝火
+[01:11.289]轻轻对天空哼一支歌
+[01:14.294]轻轻被谁听见了
+[01:16.290]轻轻的被随意熄灭了
+[01:18.740]可我要 重重将夜灼伤
+[01:21.800]可我要 重重将夜点燃
+[01:25.198]更明亮的 也曾尘埃一样
+[01:46.898]最轻一段目光 注视年岁漫长
+[01:52.880]最轻一根琴弦 沉默着致命的声浪
+[02:00.076]最轻一线悬丝 紧握住锋芒
+[02:06.070]牵系着存亡的衡量
+[02:11.348]轻轻的一枚棋子
+[02:13.216]阻挡在骑士前进路上
+[02:17.260]轻轻的一双手掌
+[02:19.355]爱抚的婴孩不再成长
+[02:21.942]轻轻的虫 童话里唱
+[02:24.952]轻轻的鱼 向宇宙望
+[02:29.479]我们是 轻轻轻轻摇曳的篝火
+[02:33.763]轻轻对天空哼一支歌
+[02:36.782]轻轻被谁听见了
+[02:38.838]轻轻的被随意熄灭了
+[02:41.309]可我要 重重将夜灼伤
+[02:44.298]可我要 重重将夜点燃
+[02:47.721]更明亮的 也曾尘埃一样
+[02:54.581]轻轻时间 重重浩荡纪年
+[02:57.545]轻轻的文明 重重书写
+[03:00.488]轻轻身躯 重重对峙黑夜
+[03:03.381]轻轻的人类 重重思想
+[03:05.860]向宇宙望 向宇宙望
+[03:11.367]向远方
+[03:14.478]最重一粒微光
+`,
+                '黑暗森林': `
+                [00:00.000]黑暗森林 - 雲翼星辰
+[00:12.020]词：lnine=小九
+[00:24.050]曲：regulus
+[00:36.085]潜行步伐小心翼翼
+[00:42.573]不留游走痕迹
+[00:47.454]如同一簇幽灵呼吸躲避
+[00:53.921]却观察着
+[00:55.939]猎人猎物同体
+[01:00.289]异类即是仇敌
+[01:04.866]毁灭作为赞礼无上肯定
+[01:11.618]啊看那
+[01:14.656]傻孩子燃起了火堆
+[01:20.313]啊看那
+[01:23.688]傻孩子笑着挥手说
+[01:29.688]我在这里
+[01:37.454]我真诚地呼喊
+[01:47.380]我在这里
+[01:54.754]这空荡的宇宙
+[01:58.995]谁睁开眼看见我
+[02:04.899]我在这里
+[02:22.111]我在这里
+[02:40.436]所谓道德加上伦理
+[02:47.006]抱歉只能律己
+[02:51.683]究竟何为文明举枪攻击
+[02:58.121]替代爱意
+[03:00.027]倒地是我是你
+[03:04.537]无人能够看清
+[03:09.059]时光安静相陪冷酷无情
+[03:16.131]啊看那
+[03:19.178]无尽循环的猜疑链
+[03:24.576]啊看那
+[03:27.850]毫不犹疑开启杀戮
+[03:34.114]黑暗森林
+[03:41.696]这永恒的真理
+[03:51.535]黑暗森林
+[03:59.174]没有光能降临
+[04:03.417]拥抱所有的生命
+[04:09.588]黑暗森林
+[04:26.587]黑暗森林
+[04:33.700]这永恒的真理
+[04:45.971]黑暗森林
+[04:53.515]没有光能降临
+[04:57.835]拥抱所有的生命
+[05:03.551]黑暗森林
+[05:21.027]我在这里
+`
+               // 其他歌曲的歌词可以按照相同格式添加
+            };
+
+            // 解析LRC歌词
+            function parseLrc(lrcText) {
+                const lines = lrcText.split('\n');
+                const result = [];
+
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i].trim();
+                    if (!line) continue;
+
+                    // 匹配时间标签
+                    const timeTags = line.match(/\[(\d+):(\d+\.\d+)\]/g);
+                    if (!timeTags) continue;
+
+                    // 获取歌词文本
+                    const text = line.replace(timeTags[0], '').trim();
+
+                    // 处理每个时间标签
+                    for (let j = 0; j < timeTags.length; j++) {
+                        const tag = timeTags[j];
+                        const minutes = parseFloat(tag.match(/\[(\d+):/)[1]);
+                        const seconds = parseFloat(tag.match(/:(\d+\.\d+)\]/)[1]);
+                        const time = minutes * 60 + seconds;
+
+                        if (text) {
+                            // 检测是否是英文歌词行
+                            const isEnglish = /[a-zA-Z]/.test(text) && !/中文|翻译/.test(text);
+                            result.push({ time, text, isEnglish });
+                        }
+                    }
+                }
+
+                // 按时间排序
+                result.sort((a, b) => a.time - b.time);
+                return result;
+            }
+
+            let lrcData = parseLrc(lyricsDB[currentSong]);
+
+            // 初始化歌词显示
+            function initLyrics() {
+                lyricsContainer.innerHTML = '';
+
+                lrcData.forEach(item => {
+                    const lineDiv = document.createElement('div');
+                    lineDiv.className = `lyric-line ${item.isEnglish ? 'english' : ''}`;
+                    lineDiv.textContent = item.text;
+                    lineDiv.dataset.time = item.time;
+                    lyricsContainer.appendChild(lineDiv);
+                });
+
+                updateFontSize();
+            }
+
+            initLyrics();
+
+            // 修复：检测用户是否在拖动进度条
+            audio.addEventListener('seeking', function() {
+                isUserSeeking = true;
+            });
+
+            audio.addEventListener('seeked', function() {
+                isUserSeeking = false;
+                updateLyrics(audio.currentTime);
+            });
+
+            // 修复：改进的歌词同步函数
+            function updateLyrics(currentTime) {
+                // 找到当前应该高亮的歌词行
+                let activeIndex = -1;
+                for (let i = 0; i < lrcData.length; i++) {
+                    if (i < lrcData.length - 1 && currentTime >= lrcData[i].time &&
+                        currentTime < lrcData[i + 1].time) {
+                        activeIndex = i;
+                        break;
+                    } else if (i === lrcData.length - 1 && currentTime >= lrcData[i].time) {
+                        activeIndex = i;
+                        break;
+                    }
+                }
+
+                // 如果找到了新的活动行并且与当前行不同
+                if (activeIndex !== -1 && activeIndex !== currentLine) {
+                    currentLine = activeIndex;
+
+                    // 移除所有活动行的高亮
+                    const allLines = document.querySelectorAll('.lyric-line');
+                    allLines.forEach(line => line.classList.remove('active'));
+
+                    // 高亮当前行
+                    const activeLine = allLines[activeIndex];
+                    if (activeLine) {
+                        activeLine.classList.add('active');
+
+                        // 滚动到视图中心
+                        const container = document.querySelector('.lyrics-container');
+                        const scrollTop = activeLine.offsetTop - container.offsetHeight / 2 + activeLine.offsetHeight / 2;
+                        lyricsContainer.style.transform = `translateY(-${scrollTop}px)`;
+                    }
+                }
+            }
+
+            // 歌词同步
+            audio.addEventListener('timeupdate', function() {
+                if (isUserSeeking) return;
+                updateLyrics(audio.currentTime);
+            });
+
+            // 点击歌词行跳转到对应时间
+            lyricsContainer.addEventListener('click', function(e) {
+                if (e.target.classList.contains('lyric-line')) {
+                    const time = parseFloat(e.target.dataset.time);
+                    if (!isNaN(time)) {
+                        audio.currentTime = time;
+                        if (audio.paused) {
+                            audio.play();
+                        }
+                    }
+                }
+            });
+
+            // 字体大小控制
+            function updateFontSize() {
+                const lines = document.querySelectorAll('.lyric-line');
+                lines.forEach(line => {
+                    line.style.fontSize = `${fontSize}px`;
+                });
+
+                const activeLines = document.querySelectorAll('.lyric-line.active');
+                activeLines.forEach(line => {
+                    line.style.fontSize = `${fontSize + 3}px`;
+                });
+            }
+
+            fontSmallBtn.addEventListener('click', function() {
+                if (fontSize > 14) {
+                    fontSize -= 1;
+                    updateFontSize();
+                }
+            });
+
+            fontResetBtn.addEventListener('click', function() {
+                fontSize = 17;
+                updateFontSize();
+            });
+
+            fontLargeBtn.addEventListener('click', function() {
+                if (fontSize < 22) {
+                    fontSize += 1;
+                    updateFontSize();
+                }
+            });
+
+            // 歌单功能 - 修复点击事件
+            songItems.forEach(item => {
+                item.addEventListener('click', function(e) {
+                    // 阻止事件冒泡，避免被歌词容器捕获
+                    e.stopPropagation();
+
+                    const songName = this.dataset.song;
+
+                    // 更新当前歌曲
+                    currentSong = songName;
+
+                    // 更新活动歌曲样式
+                    songItems.forEach(song => song.classList.remove('active'));
+                    this.classList.add('active');
+
+                    // 更新标题
+                    document.querySelector('h1').textContent = songName;
+
+                    // 更新歌词
+                    if (lyricsDB[songName]) {
+                        lrcData = parseLrc(lyricsDB[songName]);
+                        initLyrics();
+                        currentLine = -1;
+                    } else {
+                        lyricsContainer.innerHTML = '<div class="lyric-line">暂无歌词</div>';
+                    }
+
+                    // 更新音频源
+                    audio.src = `${songName}.mp3`;
+
+                    // 播放歌曲
+                    audio.play().catch(e => {
+                        console.log('自动播放被阻止，请手动播放');
+                    });
+                });
+            });
+        });
+    </script>
+</body>
+</html>
